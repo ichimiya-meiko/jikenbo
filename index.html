@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>事件簿 | マーダーミステリー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+  :root{
+    --ink:#141a2e;          /* 墨藍 */
+    --ink2:#1e2740;
+    --paper:#efe6d0;        /* 古紙 */
+    --paper2:#e6d9bc;
+    --shu:#b0342b;          /* 朱 */
+    --kincha:#c89b4e;       /* 金茶 */
+    --usuzumi:#8b8fa3;
+    --line:rgba(200,155,78,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:var(--ink);
+    background-image:
+      radial-gradient(1200px 600px at 80% -10%, rgba(200,155,78,.08), transparent 60%),
+      radial-gradient(800px 500px at -10% 110%, rgba(176,52,43,.07), transparent 60%);
+    color:var(--paper);
+    font-family:"Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", sans-serif;
+    line-height:1.75;
+    font-size:15px;
+  }
+  #root{max-width:760px;margin:0 auto;min-height:100%;padding:0 16px 64px}
+  .mincho{font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif}
+
+  /* ---------- 共通部品 ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 2px;border-bottom:1px solid var(--line);margin-bottom:20px}
+  .topbar .brand{font-size:13px;letter-spacing:.35em;color:var(--kincha)}
+  .topbar .links{display:flex;gap:14px}
+  .btn{
+    display:inline-block;border:1px solid var(--line);background:var(--ink2);
+    color:var(--paper);padding:12px 18px;border-radius:4px;cursor:pointer;
+    font-family:inherit;font-size:15px;letter-spacing:.08em;transition:transform .08s ease, background .15s;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:var(--shu);border-color:transparent;color:#fff}
+  .btn.gold{background:transparent;border-color:var(--kincha);color:var(--kincha)}
+  .btn.small{padding:7px 12px;font-size:13px}
+  .btn.block{display:block;width:100%;text-align:center}
+  .backlink{background:none;border:none;color:var(--usuzumi);font-size:13px;cursor:pointer;padding:6px 0;letter-spacing:.1em}
+  .backlink:before{content:"← "}
+  .eyebrow{font-size:11px;letter-spacing:.4em;color:var(--kincha);margin-bottom:8px}
+  .hr{border:none;border-top:1px solid var(--line);margin:22px 0}
+  .note{font-size:12.5px;color:var(--usuzumi)}
+  .tag{display:inline-block;font-size:11px;border:1px solid var(--line);color:var(--kincha);padding:1px 8px;border-radius:2px;letter-spacing:.15em;margin-right:6px}
+
+  /* ---------- シナリオ選択 ---------- */
+  .home{padding-top:6vh}
+  .home .app-title{text-align:center;margin-bottom:6px}
+  .home .app-title .k{font-size:34px;font-weight:800;letter-spacing:.3em;color:var(--paper)}
+  .home .app-title .ver{font-size:11px;letter-spacing:.5em;color:var(--usuzumi);display:block;margin-top:8px}
+  .home .lead{text-align:center;color:var(--usuzumi);font-size:13px;max-width:460px;margin:14px auto 30px}
+  .sc-card{
+    display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:8px;
+    background:var(--ink2);padding:18px 18px;margin-bottom:14px;cursor:pointer;color:var(--paper);
+    font-family:inherit;transition:border-color .15s;
+  }
+  .sc-card:hover{border-color:var(--kincha)}
+  .sc-card .lv{display:inline-block;font-size:11px;border:1px solid var(--kincha);color:var(--kincha);padding:1px 10px;border-radius:12px;letter-spacing:.12em;margin-bottom:10px}
+  .sc-card .t{font-size:20px;font-weight:800;letter-spacing:.06em}
+  .sc-card .s{font-size:13px;color:var(--usuzumi);margin-top:2px}
+  .sc-card .m{font-size:12px;color:var(--kincha);margin-top:10px;letter-spacing:.1em}
+  .loading{text-align:center;padding:20vh 0;color:var(--usuzumi);letter-spacing:.2em}
+  .errbox{border:1px solid var(--shu);border-radius:8px;background:rgba(176,52,43,.08);padding:18px;margin-top:20px}
+  .errbox h3{color:var(--shu);font-size:15px;margin-bottom:8px;letter-spacing:.08em}
+  .errbox code{background:var(--ink2);padding:2px 6px;border-radius:3px;font-size:12.5px;color:var(--kincha)}
+  .errbox ol{padding-left:1.3em;margin-top:8px}
+  .errbox li{margin-bottom:6px;font-size:13px}
+
+  /* ---------- 表紙 ---------- */
+  .cover{padding-top:6vh;text-align:center}
+  .cover .case-no{font-size:11px;letter-spacing:.5em;color:var(--usuzumi)}
+  .title-wrap{position:relative;display:inline-block;margin:26px auto 10px}
+  .v-title{
+    writing-mode:vertical-rl;font-size:42px;font-weight:800;letter-spacing:.16em;
+    line-height:1.5;color:var(--paper);text-shadow:0 2px 12px rgba(0,0,0,.5);
+    margin:0 auto;min-height:300px;
+  }
+  .v-sub{writing-mode:vertical-rl;font-size:14px;letter-spacing:.4em;color:var(--kincha);min-height:280px;display:inline-block;margin-right:26px;vertical-align:top;padding-top:12px}
+  .stamp{
+    position:absolute;right:-58px;top:-6px;width:74px;height:74px;border:3px solid var(--shu);
+    border-radius:50%;color:var(--shu);display:flex;align-items:center;justify-content:center;
+    font-size:20px;font-weight:800;letter-spacing:.1em;transform:rotate(12deg);opacity:.9;
+    box-shadow:inset 0 0 0 1px rgba(176,52,43,.4);
+  }
+  .cover .lead{max-width:480px;margin:20px auto 34px;color:var(--usuzumi);font-size:13.5px}
+  .cover .menu{display:flex;flex-direction:column;gap:12px;max-width:340px;margin:0 auto}
+
+  /* ---------- 紙のカード ---------- */
+  .paper{
+    background:var(--paper);color:#2b2417;border-radius:3px;padding:22px 20px;
+    box-shadow:0 10px 30px rgba(0,0,0,.45);position:relative;overflow:hidden;
+  }
+  .paper:before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(120,90,40,.04) 0 2px, transparent 2px 5px);
+  }
+  .paper h3{font-size:17px;margin-bottom:10px;letter-spacing:.1em}
+  .paper .meta{font-size:12px;color:#8a7a58;letter-spacing:.2em;margin-bottom:6px}
+  .paper p{margin-bottom:10px}
+  .paper .secret-stamp{
+    position:absolute;top:10px;right:12px;border:2px solid var(--shu);color:var(--shu);
+    font-weight:800;font-size:13px;letter-spacing:.25em;padding:3px 8px;transform:rotate(8deg);opacity:.85;
+  }
+  .paper ul{padding-left:1.2em;margin-bottom:10px}
+  .paper li{margin-bottom:6px}
+  .paper .quote{border-right:3px solid var(--shu);padding:4px 12px 4px 0;margin:10px 0;color:#5a4a2a;font-style:normal}
+
+  /* ---------- 人物カード ---------- */
+  .char-grid{display:grid;grid-template-columns:1fr;gap:12px}
+  .char-card{
+    display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:6px;
+    padding:14px;background:var(--ink2);cursor:pointer;transition:border-color .15s;
+  }
+  .char-card:hover{border-color:var(--kincha)}
+  .char-mon{
+    flex:0 0 52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:22px;font-weight:800;border:1px solid var(--line);
+  }
+  .char-card .nm{font-size:17px;font-weight:700;letter-spacing:.1em}
+  .char-card .rl{font-size:12px;color:var(--kincha);letter-spacing:.15em;margin-bottom:2px}
+  .char-card .bio{font-size:12.5px;color:var(--usuzumi)}
+
+  /* ---------- タブ ---------- */
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:16px 0 14px}
+  .tabs button{
+    flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--usuzumi);
+    padding:8px 14px;border-radius:20px;font-size:13px;cursor:pointer;letter-spacing:.08em;font-family:inherit;
+  }
+  .tabs button.on{background:var(--shu);border-color:transparent;color:#fff}
+
+  /* ---------- コード入力 ---------- */
+  .code-box{max-width:340px;margin:40px auto;text-align:center}
+  .code-box input{
+    width:100%;font-size:30px;text-align:center;letter-spacing:.5em;padding:12px 0 12px .5em;
+    background:var(--ink2);border:1px solid var(--line);color:var(--paper);border-radius:6px;
+    font-family:"Shippori Mincho",serif;margin:16px 0;
+  }
+  .code-box .err{color:var(--shu);font-size:13px;min-height:20px}
+
+  /* ---------- GM ---------- */
+  .acc{border:1px solid var(--line);border-radius:6px;margin-bottom:12px;overflow:hidden;background:var(--ink2)}
+  .acc>button{
+    width:100%;text-align:left;background:none;border:none;color:var(--paper);
+    padding:15px 16px;font-size:15px;font-weight:700;letter-spacing:.1em;cursor:pointer;
+    display:flex;justify-content:space-between;align-items:center;font-family:inherit;
+  }
+  .acc>button .num{color:var(--kincha);margin-right:10px;font-family:"Shippori Mincho",serif}
+  .acc .body{padding:4px 16px 18px;border-top:1px dashed var(--line)}
+  .timer{
+    text-align:center;padding:18px;border:1px solid var(--line);border-radius:6px;margin:12px 0;background:var(--ink);
+  }
+  .timer .t{font-family:"Shippori Mincho",serif;font-size:52px;letter-spacing:.08em}
+  .timer .t.warn{color:var(--shu)}
+  .timer .presets{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+  .phase-step{border-right:2px solid var(--kincha);padding-right:12px;margin:14px 0}
+  .phase-step .ph-name{font-weight:700;letter-spacing:.12em}
+  .phase-step .ph-min{font-size:12px;color:var(--kincha);letter-spacing:.15em}
+  .phase-step ul{padding-left:1.2em;font-size:14px;color:#d8d2c2}
+  .ev-card{border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:10px;background:var(--ink)}
+  .ev-card .ev-t{font-weight:700;letter-spacing:.1em}
+  .ev-card .ev-ph{font-size:11px;color:var(--kincha);letter-spacing:.2em}
+  .vote-row{display:flex;align-items:center;justify-content:space-between;border-bottom:1px dashed var(--line);padding:10px 0}
+  .vote-row .vc{display:flex;align-items:center;gap:14px}
+  .vote-row .cnt{font-family:"Shippori Mincho",serif;font-size:26px;min-width:34px;text-align:center}
+  .modal-bg{position:fixed;inset:0;background:rgba(10,13,24,.9);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .modal-card{max-width:420px;width:100%}
+  .codes-table{width:100%;border-collapse:collapse;font-size:14px}
+  .codes-table td{border-bottom:1px dashed var(--line);padding:8px 4px}
+  .codes-table .cd{font-family:"Shippori Mincho",serif;letter-spacing:.3em;color:var(--kincha);text-align:right}
+
+  /* ---------- 印刷ハンドアウト ---------- */
+  .print-toolbar{
+    position:sticky;top:0;z-index:10;background:var(--ink);
+    display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+    padding:12px 2px;border-bottom:1px solid var(--line);margin-bottom:18px;
+  }
+  .print-toolbar .ti{font-size:13px;color:var(--usuzumi);letter-spacing:.1em;margin-right:auto}
+  .sheet{
+    background:#fff;color:#1a1a1a;border:1px solid #cfc3a4;border-radius:6px;
+    padding:22px 24px;margin:0 auto 22px;max-width:720px;
+    box-shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+  .sheet .sh-head{display:flex;align-items:flex-start;gap:14px;border-bottom:2px solid #b0342b;padding-bottom:12px;margin-bottom:14px}
+  .sheet .sh-mon{
+    flex:0 0 46px;height:46px;border-radius:50%;border:1.5px solid #b0342b;color:#b0342b;
+    display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;
+  }
+  .sheet .sh-role{font-size:12px;color:#8a6a2a;letter-spacing:.15em}
+  .sheet .sh-name{font-size:24px;font-weight:800;letter-spacing:.08em;line-height:1.2}
+  .sheet .sh-yomi{font-size:12px;color:#777}
+  .sheet .sh-warn{margin-left:auto;text-align:right;font-size:11px;color:#b0342b;border:1px solid #b0342b;border-radius:3px;padding:3px 8px;letter-spacing:.08em;white-space:nowrap}
+  .sheet h4{
+    font-size:14px;letter-spacing:.12em;color:#141a2e;margin:16px 0 7px;
+    border-left:4px solid #c89b4e;padding-left:8px;
+  }
+  .sheet p{margin-bottom:8px;font-size:13.5px}
+  .sheet ul{padding-left:1.3em;margin-bottom:8px}
+  .sheet li{margin-bottom:5px;font-size:13.5px}
+  .sheet .sh-secret{background:#fbf4e6;border:1px dashed #b0342b;border-radius:4px;padding:10px 12px}
+  .sheet .cut{border:none;border-top:1px dashed #bbb;margin:0 0 22px}
+
+  @media(min-width:560px){
+    .char-grid{grid-template-columns:1fr 1fr}
+    body{font-size:16px}
+  }
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important} }
+
+  /* ---------- 印刷時 ---------- */
+  @media print{
+    @page{ size:A4; margin:12mm; }
+    body{ background:#fff !important; color:#000 !important; }
+    body{ background-image:none !important; }
+    #root{ max-width:none !important; padding:0 !important; }
+    .no-print{ display:none !important; }
+    .sheet{
+      border:none !important; box-shadow:none !important; border-radius:0 !important;
+      max-width:none !important; margin:0 !important; padding:0 !important;
+      page-break-after:always; break-after:page;
+    }
+    .sheet:last-child{ page-break-after:auto; break-after:auto; }
+    .sheet .cut{ display:none; }
+    .sheet .sh-secret{ background:transparent; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const {useState, useEffect, useRef, createContext, useContext} = React;
+
+const APP_VERSION = "v2";
+const SCENARIO_DIR = "scenarios/";
+const INDEX_URL = SCENARIO_DIR + "index.json";
+
+/* シナリオはこの画面（HTML）から scenarios/*.json を読み込みます。
+   データを増やすには scenarios/ にJSONを追加し、index.json に一行足すだけ。 */
+
+const ScenarioCtx = createContext(null);
+const useSc = () => useContext(ScenarioCtx);
+
+const P = ({children}) => <p>{children}</p>;
+
+function Stamp({text}){ return <div className="stamp mincho">{text}</div>; }
+
+function TopBar({onHome, onScenarios}){
+  return (
+    <div className="topbar no-print">
+      <span className="brand mincho">事件簿</span>
+      <div className="links">
+        {onScenarios && <button className="backlink" onClick={onScenarios} style={{padding:0}}>シナリオ選択</button>}
+        <button className="backlink" onClick={onHome} style={{padding:0}}>表紙へ戻る</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- シナリオ選択（起動画面） ---------- */
+function Home({manifest, err, onPick, onRetry}){
+  return (
+    <div className="home">
+      <div className="app-title">
+        <span className="k mincho">事件簿</span>
+        <span className="ver">マーダーミステリー ・ {APP_VERSION}</span>
+      </div>
+      <p className="lead">遊ぶシナリオを選んでください。全員が登場人物になり、対話と推理で真実に迫る体験型ゲームです。</p>
+
+      {!manifest && !err && <div className="loading">読み込み中……</div>}
+
+      {manifest && manifest.scenarios.map(s=>(
+        <button key={s.id} className="sc-card" onClick={()=>onPick(s)}>
+          {s.level && <span className="lv">{s.level}</span>}
+          <div className="t mincho">{s.title}</div>
+          <div className="s">{s.subtitle}</div>
+          <div className="m">{s.players} ／ {s.time}</div>
+        </button>
+      ))}
+
+      {err && (
+        <div className="errbox">
+          <h3>シナリオを読み込めませんでした</h3>
+          <p className="note" style={{color:"#d8c9a8"}}>{err}</p>
+          <p style={{fontSize:13, margin:"10px 0 4px"}}>
+            ブラウザで <code>file://</code>（ファイルをダブルクリック）から開くと、セキュリティ制限で外部JSONを読み込めません。次のいずれかで開いてください:
+          </p>
+          <ol>
+            <li>GitHub Pages などWeb上に公開して、その <code>https://</code> のURLで開く（推奨・本番用)</li>
+            <li>このフォルダで簡易サーバーを起動する: <code>python -m http.server</code> → <code>http://localhost:8000/mystery_v2.html</code></li>
+          </ol>
+          <button className="btn small gold" style={{marginTop:12}} onClick={onRetry}>再読み込み</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- 表紙 ---------- */
+function Cover({go}){
+  const {sc} = useSc();
+  const titleLines = sc.coverTitle && sc.coverTitle.length ? sc.coverTitle : [sc.title];
+  return (
+    <div>
+      <TopBar onHome={()=>go("cover")} onScenarios={()=>go("home")}/>
+      <div className="cover">
+        <div className="case-no mincho">{sc.caseNo || "事件簿"} ・ {APP_VERSION}</div>
+        <div className="title-wrap">
+          <span className="v-sub mincho">{sc.subtitle}</span>
+          <h1 className="v-title mincho">
+            {titleLines.map((l,i)=>(<React.Fragment key={i}>{l}{i<titleLines.length-1 && <br/>}</React.Fragment>))}
+          </h1>
+          <Stamp text="極秘"/>
+        </div>
+        <p className="lead">
+          マーダーミステリー ── 全員が物語の登場人物となり、対話と推理で真実に迫る、一度きりの体験型ゲーム。
+          <br/>{sc.players} / {sc.time}
+        </p>
+        <div className="menu">
+          <button className="btn primary block" onClick={()=>go("select")}>参加者として入る</button>
+          <button className="btn gold block" onClick={()=>go("gmcode")}>進行役(GM)として入る</button>
+          <button className="btn block" onClick={()=>go("rules")}>遊び方を読む</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- 遊び方 ---------- */
+function Rules({go}){
+  const {sc} = useSc();
+  return (
+    <div>
+      <TopBar onHome={()=>go("cover")} onScenarios={()=>go("home")}/>
+      <div className="eyebrow">遊び方</div>
+      <div className="paper">
+        <div className="secret-stamp mincho">心得</div>
+        <h3 className="mincho">はじめてのマーダーミステリー</h3>
+        {sc.intro.map((t,i)=><P key={i}>{t}</P>)}
+        <hr className="hr" style={{borderColor:"rgba(120,90,40,.3)"}}/>
+        <h3 className="mincho">みんなの約束</h3>
+        <ul>{sc.commonRules.map((t,i)=><li key={i}>{t}</li>)}</ul>
+        <div className="quote">この物語は一度しか遊べません。結末を知る前の「今」を、どうか楽しんで。</div>
+      </div>
+      <div style={{marginTop:16}}>
+        <button className="btn primary block" onClick={()=>go("select")}>参加者として入る</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- キャラクター選択 ---------- */
+function CharSelect({go, setChar}){
+  const {sc} = useSc();
+  return (
+    <div>
+      <TopBar onHome={()=>go("cover")} onScenarios={()=>go("home")}/>
+      <div className="eyebrow">登場人物</div>
+      <p className="note" style={{marginBottom:14}}>
+        進行役から指定された人物を選び、教えられた四桁の番号を入力してください。
+      </p>
+      <div className="char-grid">
+        {sc.characters.map(c=>(
+          <div key={c.id} className="char-card" onClick={()=>{setChar(c); go("code");}}>
+            <div className="char-mon mincho" style={{color:c.color, borderColor:c.color}}>{c.mon}</div>
+            <div>
+              <div className="rl">{c.role} ・ {c.age}</div>
+              <div className="nm mincho">{c.name}</div>
+              <div className="bio">{c.publicBio}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- コード入力 ---------- */
+function CodeGate({go, char, onOk, isGM}){
+  const {gmCode} = useSc();
+  const [v,setV]=useState(""); const [err,setErr]=useState("");
+  const target = isGM ? gmCode : (char? char.code : "");
+  const check=()=>{
+    if(v===target){ setErr(""); onOk(); }
+    else { setErr("番号が違います。進行役に確認してください。"); setV(""); }
+  };
+  return (
+    <div>
+      <TopBar onHome={()=>go("cover")} onScenarios={()=>go("home")}/>
+      <div className="code-box">
+        <div className="eyebrow">{isGM? "進行役 認証" : "本人確認"}</div>
+        <div className="mincho" style={{fontSize:22}}>{isGM? "進行役(GM)" : char.name}</div>
+        <input type="tel" inputMode="numeric" maxLength="4" value={v}
+          placeholder="0000"
+          onChange={e=>setV(e.target.value.replace(/[^0-9]/g,""))}
+          onKeyDown={e=>{if(e.key==="Enter")check();}}/>
+        <div className="err">{err}</div>
+        <button className="btn primary block" onClick={check}>開封する</button>
+        <p className="note" style={{marginTop:14}}>四桁の番号は進行役だけが知っています。</p>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- プレイヤー・ハンドアウト ---------- */
+function Handout({go, char}){
+  const [tab,setTab]=useState("profile");
+  const tabs=[
+    ["profile","人物"],["night","あの夜"],["secret","秘密"],["goals","目的"],["tips","心得"]
+  ];
+  return (
+    <div>
+      <TopBar onHome={()=>go("cover")} onScenarios={()=>go("home")}/>
+      <div className="eyebrow">調査資料 ── 他人に見せないこと</div>
+      <div className="mincho" style={{fontSize:24, letterSpacing:".08em"}}>{char.name}</div>
+      <div className="note">{char.yomi} / {char.role} / {char.age}</div>
+      <div className="tabs">
+        {tabs.map(([k,l])=>(
+          <button key={k} className={tab===k?"on":""} onClick={()=>setTab(k)}>{l}</button>
+        ))}
+      </div>
+
+      {tab==="profile" && (
+        <div className="paper">
+          <div className="meta">身上調書</div>
+          <h3 className="mincho">あなたは何者か</h3>
+          {char.profile.map((t,i)=><P key={i}>{t}</P>)}
+        </div>
+      )}
+      {tab==="night" && (
+        <div className="paper">
+          <div className="meta">行動記録 ── あの日</div>
+          <h3 className="mincho">あの日、あなたは</h3>
+          <ul>{char.night.map((t,i)=><li key={i}>{t}</li>)}</ul>
+          <p className="note" style={{color:"#8a7a58"}}>※【秘密】に関わる部分は、話すかどうかあなたが決めてよい。</p>
+        </div>
+      )}
+      {tab==="secret" && (
+        <div className="paper">
+          <div className="secret-stamp mincho">極秘</div>
+          <div className="meta">親展 ── 本人限リ</div>
+          <h3 className="mincho">あなたの秘密</h3>
+          {char.secret.map((t,i)=><P key={i}>{t}</P>)}
+        </div>
+      )}
+      {tab==="goals" && (
+        <div className="paper">
+          <div className="meta">目的書</div>
+          <h3 className="mincho">あなたの目的</h3>
+          <ul>{char.goals.map((t,i)=><li key={i}>{t}</li>)}</ul>
+        </div>
+      )}
+      {tab==="tips" && (
+        <div className="paper">
+          <div className="meta">助言</div>
+          <h3 className="mincho">演じ方の心得</h3>
+          <P>{char.tips}</P>
+          <div className="quote">迷ったら、質問をしよう。良い問いは、どんな名推理より強い。</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- 印刷用ハンドアウト（A4・1人1枚） ---------- */
+function PrintSheet({c}){
+  return (
+    <div className="sheet">
+      <div className="sh-head">
+        <div className="sh-mon mincho">{c.mon}</div>
+        <div>
+          <div className="sh-role">{c.role} ・ {c.age}</div>
+          <div className="sh-name mincho">{c.name}</div>
+          <div className="sh-yomi">{c.yomi}</div>
+        </div>
+        <div className="sh-warn">他人に<br/>見せないこと</div>
+      </div>
+
+      <h4>あなたは何者か</h4>
+      {c.profile.map((t,i)=><p key={i}>{t}</p>)}
+
+      <h4>あの日、あなたは</h4>
+      <ul>{c.night.map((t,i)=><li key={i}>{t}</li>)}</ul>
+
+      <h4>あなたの秘密（親展・本人限り）</h4>
+      <div className="sh-secret">
+        {c.secret.map((t,i)=><p key={i} style={{marginBottom: i===c.secret.length-1?0:8}}>{t}</p>)}
+      </div>
+
+      <h4>あなたの目的</h4>
+      <ul>{c.goals.map((t,i)=><li key={i}>{t}</li>)}</ul>
+
+      <h4>演じ方の心得</h4>
+      <p style={{marginBottom:0}}>{c.tips}</p>
+    </div>
+  );
+}
+
+function PrintHandouts({go}){
+  const {sc} = useSc();
+  return (
+    <div>
+      <div className="print-toolbar">
+        <span className="ti">印刷ハンドアウト（A4・1人1枚） ／ 全{sc.characters.length}枚</span>
+        <button className="btn small" onClick={()=>go("gm")}>← 戻る</button>
+        <button className="btn small primary" onClick={()=>window.print()}>印刷する</button>
+      </div>
+      <p className="note no-print" style={{marginBottom:18}}>
+        「印刷する」を押すと、1人につきA4用紙1枚で出力されます（PDF保存も可)。配る前に内容が見えないよう伏せて配布してください。犯人役の用紙には犯人であることが書かれています。
+      </p>
+      {sc.characters.map((c,i)=>(
+        <React.Fragment key={c.id}>
+          <PrintSheet c={c}/>
+          {i<sc.characters.length-1 && <hr className="cut no-print"/>}
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- タイマー ---------- */
+function Timer(){
+  const [sec,setSec]=useState(20*60);
+  const [run,setRun]=useState(false);
+  const ref=useRef(null);
+  useEffect(()=>{
+    if(run){ ref.current=setInterval(()=>setSec(s=>{ if(s<=1){clearInterval(ref.current); setRun(false); return 0;} return s-1;}),1000); }
+    return ()=>clearInterval(ref.current);
+  },[run]);
+  const mm=String(Math.floor(sec/60)).padStart(2,"0"), ss=String(sec%60).padStart(2,"0");
+  return (
+    <div className="timer">
+      <div className={"t mincho"+(sec<=60?" warn":"")}>{mm}:{ss}</div>
+      <div className="presets">
+        {[5,10,15,20].map(m=>(
+          <button key={m} className="btn small" onClick={()=>{setRun(false);setSec(m*60);}}>{m}分</button>
+        ))}
+      </div>
+      <button className="btn primary small" onClick={()=>setRun(r=>!r)} style={{marginRight:8}}>{run?"一時停止":"開始"}</button>
+      <button className="btn small" onClick={()=>{setRun(false);setSec(20*60);}}>戻す</button>
+    </div>
+  );
+}
+
+/* ---------- GMコンソール ---------- */
+function Acc({num, title, children, defaultOpen}){
+  const [open,setOpen]=useState(!!defaultOpen);
+  return (
+    <div className="acc">
+      <button onClick={()=>setOpen(o=>!o)}>
+        <span><span className="num">{num}</span>{title}</span>
+        <span style={{color:"var(--kincha)"}}>{open?"−":"+"}</span>
+      </button>
+      {open && <div className="body">{children}</div>}
+    </div>
+  );
+}
+
+function GMConsole({go}){
+  const {sc, gmCode} = useSc();
+  const [revealed,setRevealed]=useState({});
+  const [zoom,setZoom]=useState(null);
+  const [votes,setVotes]=useState(()=>Object.fromEntries(sc.characters.map(c=>[c.id,0])));
+
+  return (
+    <div>
+      <TopBar onHome={()=>go("cover")} onScenarios={()=>go("home")}/>
+      <div className="eyebrow">進行役コンソール ── 参加者に見せないこと</div>
+
+      <button className="btn gold block" style={{marginBottom:14}} onClick={()=>go("print")}>
+        🖨 ハンドアウトを印刷（A4・1人1枚)
+      </button>
+
+      <Acc num="一" title="進行の台本(タイマー付き)" defaultOpen>
+        <Timer/>
+        {sc.phases.map((p,i)=>(
+          <div key={i} className="phase-step">
+            <div className="ph-name">{p.name} <span className="ph-min">目安 {p.min}分</span></div>
+            <ul>{p.items.map((t,j)=><li key={j}>{t}</li>)}</ul>
+          </div>
+        ))}
+      </Acc>
+
+      <Acc num="二" title="配役とハンドアウト番号">
+        <p className="note" style={{margin:"8px 0"}}>各参加者に人物を割り当て、番号を口頭かメモで伝えてください。上の「印刷」から紙のハンドアウトを配る運用もできます。</p>
+        <table className="codes-table">
+          <tbody>
+            {sc.characters.map(c=>(
+              <tr key={c.id}>
+                <td><span className="mincho">{c.name}</span><br/><span className="note">{c.role}</span></td>
+                <td className="cd">{c.code}</td>
+              </tr>
+            ))}
+            <tr><td><span className="mincho">進行役(この画面)</span></td><td className="cd">{gmCode}</td></tr>
+          </tbody>
+        </table>
+      </Acc>
+
+      <Acc num="三" title="証拠カード">
+        <p className="note" style={{margin:"8px 0"}}>第一段階は証拠公開フェーズで、第二段階は第二議論の途中で小出しに。「開示」を押すと詳細が読めます。「拡大」でスマホを回覧できます。</p>
+        {sc.evidence.map(ev=>(
+          <div key={ev.id} className="ev-card">
+            <div className="ev-ph">第{ev.phase===1?"一":"二"}段階</div>
+            <div className="ev-t">{ev.title}</div>
+            <div style={{fontSize:14, color:"#d8d2c2"}}>{ev.body}</div>
+            {revealed[ev.id] && <div style={{fontSize:14, marginTop:8, borderTop:"1px dashed var(--line)", paddingTop:8}}>{ev.detail}</div>}
+            <div style={{marginTop:10}}>
+              <button className="btn small" onClick={()=>setRevealed(r=>({...r,[ev.id]:!r[ev.id]}))} style={{marginRight:8}}>
+                {revealed[ev.id]?"閉じる":"開示"}
+              </button>
+              <button className="btn small gold" onClick={()=>setZoom(ev)}>拡大</button>
+            </div>
+          </div>
+        ))}
+      </Acc>
+
+      <Acc num="四" title="投票の集計">
+        {sc.characters.map(c=>(
+          <div key={c.id} className="vote-row">
+            <span className="mincho">{c.name}</span>
+            <span className="vc">
+              <button className="btn small" onClick={()=>setVotes(v=>({...v,[c.id]:Math.max(0,v[c.id]-1)}))}>−</button>
+              <span className="cnt mincho">{votes[c.id]}</span>
+              <button className="btn small" onClick={()=>setVotes(v=>({...v,[c.id]:v[c.id]+1}))}>＋</button>
+            </span>
+          </div>
+        ))}
+        <div style={{marginTop:10}}>
+          <button className="btn small" onClick={()=>setVotes(Object.fromEntries(sc.characters.map(c=>[c.id,0])))}>集計を戻す</button>
+        </div>
+      </Acc>
+
+      <Acc num="五" title="真相(絶対に事前に開かない)">
+        <RevealGuard label="真相を表示する">
+          <div className="paper" style={{marginTop:10}}>
+            <div className="secret-stamp mincho">真相</div>
+            <h3 className="mincho">犯人 ── {sc.truth.culprit}</h3>
+            {sc.truth.story.map((t,i)=><P key={i}>{t}</P>)}
+            <hr className="hr" style={{borderColor:"rgba(120,90,40,.3)"}}/>
+            <h3 className="mincho">推理の鍵(進行役用)</h3>
+            <ul>{sc.truth.keys.map((t,i)=><li key={i}>{t}</li>)}</ul>
+          </div>
+        </RevealGuard>
+      </Acc>
+
+      <Acc num="六" title="エンディング朗読">
+        <RevealGuard label="エンディングを表示する">
+          <div className="paper" style={{marginTop:10}}>
+            <h3 className="mincho">投票が犯人に集まった場合</h3>
+            <P>{sc.truth.endings.correct}</P>
+            <hr className="hr" style={{borderColor:"rgba(120,90,40,.3)"}}/>
+            <h3 className="mincho">犯人が逃げ切った場合</h3>
+            <P>{sc.truth.endings.escape}</P>
+          </div>
+        </RevealGuard>
+      </Acc>
+
+      <Acc num="七" title="ふりかえり(研修・教育用)">
+        <p className="note" style={{margin:"8px 0"}}>{sc.debrief.lead}</p>
+        {sc.debrief.items.map((d,i)=>(
+          <div key={i} className="phase-step">
+            <div className="ph-name">問{i+1} {d.q}</div>
+            <p style={{fontSize:14, color:"#d8d2c2"}}>{d.note}</p>
+          </div>
+        ))}
+      </Acc>
+
+      {zoom && (
+        <div className="modal-bg" onClick={()=>setZoom(null)}>
+          <div className="modal-card paper" onClick={e=>e.stopPropagation()}>
+            <div className="secret-stamp mincho">証拠</div>
+            <div className="meta">回覧用</div>
+            <h3 className="mincho">{zoom.title}</h3>
+            <P>{zoom.body}</P>
+            <P>{zoom.detail}</P>
+            <button className="btn small" onClick={()=>setZoom(null)}>閉じる</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RevealGuard({label, children}){
+  const [open,setOpen]=useState(false);
+  if(!open) return <button className="btn gold block" style={{marginTop:8}} onClick={()=>setOpen(true)}>{label}</button>;
+  return children;
+}
+
+/* ---------- App ---------- */
+function App(){
+  const [manifest,setManifest]=useState(null);
+  const [loadErr,setLoadErr]=useState("");
+  const [sc,setSc]=useState(null);
+  const [gmCode,setGmCode]=useState("");
+  const [screen,setScreen]=useState("home");
+  const [char,setChar]=useState(null);
+
+  const go=s=>{ setScreen(s); window.scrollTo(0,0); };
+
+  const loadIndex = ()=>{
+    setLoadErr("");
+    fetch(INDEX_URL, {cache:"no-store"})
+      .then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+      .then(setManifest)
+      .catch(e=>setLoadErr(String(e && e.message ? e.message : e)));
+  };
+  useEffect(loadIndex, []);
+
+  const pickScenario = (entry)=>{
+    setLoadErr("");
+    fetch(SCENARIO_DIR + entry.file, {cache:"no-store"})
+      .then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+      .then(data=>{ setSc(data); setGmCode(data.gmCode || ""); setChar(null); go("cover"); })
+      .catch(e=>setLoadErr(String(e && e.message ? e.message : e)));
+  };
+
+  const goHome = ()=>{ setSc(null); setChar(null); go("home"); };
+
+  if(screen==="home" || !sc){
+    return <Home manifest={manifest} err={loadErr} onPick={pickScenario} onRetry={loadIndex}/>;
+  }
+
+  return (
+    <ScenarioCtx.Provider value={{sc, gmCode}}>
+      {screen==="cover" && <Cover go={go}/>}
+      {screen==="rules" && <Rules go={go}/>}
+      {screen==="select" && <CharSelect go={go} setChar={setChar}/>}
+      {screen==="code" && <CodeGate go={go} char={char} onOk={()=>go("handout")}/>}
+      {screen==="handout" && char && <Handout go={go} char={char}/>}
+      {screen==="gmcode" && <CodeGate go={go} isGM onOk={()=>go("gm")}/>}
+      {screen==="gm" && <GMConsole go={go}/>}
+      {screen==="print" && <PrintHandouts go={go}/>}
+    </ScenarioCtx.Provider>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>

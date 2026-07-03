@@ -1,0 +1,23 @@
+{
+  "app": "事件簿 ─ マーダーミステリー",
+  "scenarios": [
+    {
+      "id": "hoshikage",
+      "file": "hoshikage.json",
+      "title": "星影学園旧図書館事件",
+      "subtitle": "昭和十年・秋 ─ 熊本",
+      "level": "一般・高校生〜大人",
+      "players": "5名 + 進行役1名",
+      "time": "約75〜90分"
+    },
+    {
+      "id": "midori",
+      "file": "midori_easy.json",
+      "title": "みどり中学校 文化祭事件簿",
+      "subtitle": "消えた売上金",
+      "level": "中学生向け・やさしい",
+      "players": "5名 + 進行役1名",
+      "time": "約45〜60分"
+    }
+  ]
+}
