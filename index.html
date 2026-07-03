@@ -362,6 +362,7 @@ function Rules({go}){
 /* ---------- キャラクター選択 ---------- */
 function CharSelect({go, setChar}){
   const {sc} = useSc();
+  const npcs = sc.npcWitnesses || [];
   return (
     <div>
       <TopBar onHome={()=>go("cover")} onScenarios={()=>go("home")}/>
@@ -381,6 +382,23 @@ function CharSelect({go, setChar}){
           </div>
         ))}
       </div>
+      {npcs.length>0 && (
+        <>
+          <div className="eyebrow" style={{marginTop:22}}>進行役が演じる証人</div>
+          <div className="char-grid">
+            {npcs.map(c=>(
+              <div key={c.id} className="char-card" style={{cursor:"default", opacity:.7}}>
+                <div className="char-mon mincho" style={{color:c.color, borderColor:c.color}}>{c.mon}</div>
+                <div>
+                  <div className="rl">{c.role}</div>
+                  <div className="nm mincho">{c.name}</div>
+                  <div className="bio">{c.publicBio}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -506,22 +524,58 @@ function PrintSheet({c}){
   );
 }
 
+function PrintNpcSheet({c}){
+  return (
+    <div className="sheet">
+      <div className="sh-head">
+        <div className="sh-mon mincho">{c.mon}</div>
+        <div>
+          <div className="sh-role">証人 ・ {c.role}</div>
+          <div className="sh-name mincho">{c.name}</div>
+          <div className="sh-yomi">進行役が演じる証人カード</div>
+        </div>
+        <div className="sh-warn" style={{color:"#8a6a2a",borderColor:"#8a6a2a"}}>進行役<br/>専用</div>
+      </div>
+
+      <h4>基本証言（第一議論で読み上げる）</h4>
+      {c.testimony.map((t,i)=><p key={i}>{t}</p>)}
+
+      <h4>尋問への回答例</h4>
+      {c.qa.map((x,i)=>(
+        <div key={i} style={{marginBottom:10}}>
+          <p style={{marginBottom:2,fontWeight:700}}>▶ {x.q}</p>
+          <p style={{marginBottom:0}}>{x.a}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function PrintHandouts({go}){
   const {sc} = useSc();
+  const npcs = sc.npcWitnesses || [];
+  const total = sc.characters.length + npcs.length;
   return (
     <div>
       <div className="print-toolbar">
-        <span className="ti">印刷ハンドアウト（A4・1人1枚） ／ 全{sc.characters.length}枚</span>
+        <span className="ti">印刷ハンドアウト（A4・1人1枚） ／ プレイヤー{sc.characters.length}枚{npcs.length>0?`＋証人カード${npcs.length}枚`:""}</span>
         <button className="btn small" onClick={()=>go("gm")}>← 戻る</button>
         <button className="btn small primary" onClick={()=>window.print()}>印刷する</button>
       </div>
       <p className="note no-print" style={{marginBottom:18}}>
         「印刷する」を押すと、1人につきA4用紙1枚で出力されます（PDF保存も可)。配る前に内容が見えないよう伏せて配布してください。犯人役の用紙には犯人であることが書かれています。
+        {npcs.length>0 && "末尾の「証人カード」は進行役専用です。参加者には配らないでください。"}
       </p>
       {sc.characters.map((c,i)=>(
         <React.Fragment key={c.id}>
           <PrintSheet c={c}/>
-          {i<sc.characters.length-1 && <hr className="cut no-print"/>}
+          {i<total-1 && <hr className="cut no-print"/>}
+        </React.Fragment>
+      ))}
+      {npcs.map((c,i)=>(
+        <React.Fragment key={c.id}>
+          <PrintNpcSheet c={c}/>
+          {i<npcs.length-1 && <hr className="cut no-print"/>}
         </React.Fragment>
       ))}
     </div>
@@ -566,11 +620,16 @@ function Acc({num, title, children, defaultOpen}){
   );
 }
 
+const KANJI=["","一","二","三","四","五","六","七","八","九","十"];
+
 function GMConsole({go}){
   const {sc, gmCode} = useSc();
+  const npcs = sc.npcWitnesses || [];
+  const suspects=[...sc.characters, ...npcs];
   const [revealed,setRevealed]=useState({});
   const [zoom,setZoom]=useState(null);
-  const [votes,setVotes]=useState(()=>Object.fromEntries(sc.characters.map(c=>[c.id,0])));
+  const [votes,setVotes]=useState(()=>Object.fromEntries(suspects.map(c=>[c.id,0])));
+  let n=0; const num=()=>KANJI[++n];
 
   return (
     <div>
@@ -581,7 +640,7 @@ function GMConsole({go}){
         🖨 ハンドアウトを印刷（A4・1人1枚)
       </button>
 
-      <Acc num="一" title="進行の台本(タイマー付き)" defaultOpen>
+      <Acc num={num()} title="進行の台本(タイマー付き)" defaultOpen>
         <Timer/>
         {sc.phases.map((p,i)=>(
           <div key={i} className="phase-step">
@@ -591,8 +650,8 @@ function GMConsole({go}){
         ))}
       </Acc>
 
-      <Acc num="二" title="配役とハンドアウト番号">
-        <p className="note" style={{margin:"8px 0"}}>各参加者に人物を割り当て、番号を口頭かメモで伝えてください。上の「印刷」から紙のハンドアウトを配る運用もできます。</p>
+      <Acc num={num()} title="配役とハンドアウト番号">
+        <p className="note" style={{margin:"8px 0"}}>各参加者に人物を割り当て、番号を口頭かメモで伝えてください。上の「印刷」から紙のハンドアウトを配る運用もできます。{npcs.length>0 && `証人(${npcs.map(x=>x.name).join("・")})は進行役が演じます(次の「NPCの演じ方」参照)。`}</p>
         <table className="codes-table">
           <tbody>
             {sc.characters.map(c=>(
@@ -606,7 +665,30 @@ function GMConsole({go}){
         </table>
       </Acc>
 
-      <Acc num="三" title="証拠カード">
+      {npcs.length>0 && (
+        <Acc num={num()} title="NPCの演じ方(証人)">
+          <p className="note" style={{margin:"8px 0"}}>下の証人は進行役が演じます。第一議論の途中で基本証言を読み上げ、以後は参加者からの尋問に「回答例」を参考に答えてください。どの証人も犯人ではありませんが、それぞれ秘密を抱えているので、話を濁す演技が推理を面白くします。</p>
+          {npcs.map(nn=>(
+            <div key={nn.id} className="ev-card">
+              <div className="ev-ph">証人 ── 進行役が演じる</div>
+              <div className="ev-t">{nn.name}({nn.role})</div>
+              <div style={{fontSize:14, color:"#d8d2c2", marginTop:6}}>
+                {nn.testimony.map((t,i)=><p key={i} style={{marginBottom:6}}>{t}</p>)}
+              </div>
+              <div style={{fontSize:13, marginTop:8, borderTop:"1px dashed var(--line)", paddingTop:8}}>
+                {nn.qa.map((x,i)=>(
+                  <div key={i} style={{marginBottom:10}}>
+                    <div style={{color:"var(--kincha)"}}>▶ {x.q}</div>
+                    <div>{x.a}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </Acc>
+      )}
+
+      <Acc num={num()} title="証拠カード">
         <p className="note" style={{margin:"8px 0"}}>第一段階は証拠公開フェーズで、第二段階は第二議論の途中で小出しに。「開示」を押すと詳細が読めます。「拡大」でスマホを回覧できます。</p>
         {sc.evidence.map(ev=>(
           <div key={ev.id} className="ev-card">
@@ -624,8 +706,8 @@ function GMConsole({go}){
         ))}
       </Acc>
 
-      <Acc num="四" title="投票の集計">
-        {sc.characters.map(c=>(
+      <Acc num={num()} title="投票の集計">
+        {suspects.map(c=>(
           <div key={c.id} className="vote-row">
             <span className="mincho">{c.name}</span>
             <span className="vc">
@@ -636,11 +718,11 @@ function GMConsole({go}){
           </div>
         ))}
         <div style={{marginTop:10}}>
-          <button className="btn small" onClick={()=>setVotes(Object.fromEntries(sc.characters.map(c=>[c.id,0])))}>集計を戻す</button>
+          <button className="btn small" onClick={()=>setVotes(Object.fromEntries(suspects.map(c=>[c.id,0])))}>集計を戻す</button>
         </div>
       </Acc>
 
-      <Acc num="五" title="真相(絶対に事前に開かない)">
+      <Acc num={num()} title="真相(絶対に事前に開かない)">
         <RevealGuard label="真相を表示する">
           <div className="paper" style={{marginTop:10}}>
             <div className="secret-stamp mincho">真相</div>
@@ -653,7 +735,7 @@ function GMConsole({go}){
         </RevealGuard>
       </Acc>
 
-      <Acc num="六" title="エンディング朗読">
+      <Acc num={num()} title="エンディング朗読">
         <RevealGuard label="エンディングを表示する">
           <div className="paper" style={{marginTop:10}}>
             <h3 className="mincho">投票が犯人に集まった場合</h3>
@@ -665,7 +747,7 @@ function GMConsole({go}){
         </RevealGuard>
       </Acc>
 
-      <Acc num="七" title="ふりかえり(研修・教育用)">
+      <Acc num={num()} title="ふりかえり(研修・教育用)">
         <p className="note" style={{margin:"8px 0"}}>{sc.debrief.lead}</p>
         {sc.debrief.items.map((d,i)=>(
           <div key={i} className="phase-step">
